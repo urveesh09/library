@@ -16,10 +16,11 @@
   <link rel="stylesheet" href="assets/css/styles.css">
   <link rel="modulepreload" href="config.js">
   <link rel="modulepreload" href="assets/js/shared.js">
+  <link rel="modulepreload" href="assets/js/book3d.js">
   <script type="module" src="assets/js/app.js"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to the books</a>
+  <a class="skip" href="#main">Skip to the book list</a>
 
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <symbol id="i-mark" viewBox="0 0 24 24">
@@ -38,6 +39,8 @@
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-turn" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -55,46 +58,77 @@
 
   <main id="main" tabindex="-1">
     <div id="catalog">
-      <section class="intro wrap" aria-labelledby="intro-title">
-        <div class="intro__lead">
+      <section class="hero wrap" aria-labelledby="intro-title">
+        <div class="hero__text">
+          <p class="hero__status" id="borrow-status"></p>
           <h1 id="intro-title">Books you can borrow</h1>
-          <p class="intro__sub" id="intro-sub">Pick a book and ask the librarian for it on WhatsApp. You don't need an account.</p>
+          <p class="hero__sub" id="intro-sub">Pick a book and ask the librarian for it on WhatsApp. You don't need an account.</p>
         </div>
-        <div class="intro__steps">
-          <h2>How borrowing works</h2>
-          <ol class="steps">
-            <li>Open a book to read what it's about.</li>
-            <li>Tap <strong>Borrow on WhatsApp</strong>. A message naming the book opens, ready to send.</li>
-            <li>The librarian replies on WhatsApp to arrange a time to collect it.</li>
-          </ol>
+
+        <div class="hero__actions">
+          <button class="btn btn--primary" type="button" data-action="browse"><span>Browse<span class="wide-only"> all</span> books</span></button>
+          <button class="btn btn--quiet" type="button" data-action="surprise" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-dice"/></svg>Pick one for me
+          </button>
+        </div>
+
+        <div class="hero__shelf">
+          <div class="niche" id="niche">
+            <div class="niche__scene" id="niche-scene">
+              <div class="niche__wall" aria-hidden="true"></div>
+              <div class="niche__plank" aria-hidden="true">
+                <div class="niche__plank-top"></div>
+                <div class="niche__plank-front"><span class="niche__plate">New arrivals</span></div>
+              </div>
+              <ul class="niche__row" id="niche-row" aria-label="Newest on the shelf"></ul>
+            </div>
+          </div>
+          <p class="niche__caption" id="niche-caption" aria-hidden="true"></p>
         </div>
       </section>
 
-      <div class="toolbar">
+      <div class="toolbar" id="books">
         <div class="wrap toolbar__inner">
           <label class="search">
             <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
             <span class="sr-only">Search books</span>
-            <input type="search" id="search" placeholder="Search titles and descriptions" autocomplete="off" enterkeyhint="search" spellcheck="false">
+            <input type="search" id="search" placeholder="Search by title or author" autocomplete="off" enterkeyhint="search" spellcheck="false">
           </label>
-          <p class="toolbar__count" id="count"></p>
-          <label class="sort">
-            <span>Sort</span>
-            <span class="select">
-              <select id="sort">
-                <option value="newest">Newest first</option>
-                <option value="title">Title A–Z</option>
-              </select>
-              <svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>
-            </span>
-          </label>
+          <p class="toolbar__count" id="count" aria-live="polite"></p>
+          <div class="toolbar__filters">
+            <button class="chip" type="button" id="only-available" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Available now
+            </button>
+            <label class="sort">
+              <span class="sr-only">Sort</span>
+              <span class="select">
+                <select id="sort" aria-label="Sort">
+                  <option value="newest">Newest first</option>
+                  <option value="title">Title A–Z</option>
+                  <option value="author">Author A–Z</option>
+                </select>
+                <svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+              </span>
+            </label>
+          </div>
         </div>
       </div>
 
       <section class="wrap shelf-section" aria-labelledby="shelf-title">
         <h2 id="shelf-title" class="sr-only">All books</h2>
+        <p class="match-note" id="match-note" hidden></p>
         <ul class="shelf" id="shelf" aria-busy="true"></ul>
         <div class="notice" id="notice" hidden></div>
+      </section>
+
+      <section class="how wrap" aria-labelledby="how-title">
+        <h2 id="how-title">How borrowing works</h2>
+        <ol class="how__steps">
+          <li><strong>Find a book.</strong> Open it to read what it's about and check that it's available.</li>
+          <li><strong>Tap Borrow on WhatsApp.</strong> A message naming the book opens, ready to send.</li>
+          <li><strong>Collect it.</strong> The librarian replies on WhatsApp to arrange a time.</li>
+        </ol>
+        <p class="how__closed" id="how-closed" hidden>Borrowing isn't open yet: the librarian is still setting up WhatsApp. You can browse the shelf in the meantime.</p>
       </section>
     </div>
 

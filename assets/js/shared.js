@@ -23,8 +23,8 @@ export function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ESCAPES[c]);
 }
 
-// The same title always gets the same cloth (FNV-1a, then a murmur finaliser to spread it).
-export function clothFor(text) {
+// A stable 32-bit number for a piece of text (FNV-1a, then a murmur finaliser to spread it).
+export function hashText(text) {
   let h = 0x811c9dc5;
   for (const ch of String(text).toLowerCase()) {
     h ^= ch.codePointAt(0);
@@ -35,12 +35,22 @@ export function clothFor(text) {
   h ^= h >>> 13;
   h = Math.imul(h, 0xc2b2ae35) >>> 0;
   h ^= h >>> 16;
-  return CLOTHS[(h >>> 0) % CLOTHS.length];
+  return h >>> 0;
+}
+
+// The same title always gets the same cloth.
+export function clothFor(text) {
+  return CLOTHS[hashText(text) % CLOTHS.length];
+}
+
+// The colour of a book's spine and back: the one saved with its photo, otherwise its cloth.
+export function bookColor(book) {
+  return book.color || clothFor(book.title);
 }
 
 // Title size on a cloth cover, in % of the cover's width: big for short titles, smaller when the
 // longest word would not fit the frame or the title runs long.
-function titleFit(title) {
+export function titleFit(title) {
   const words = String(title).split(/\s+/).filter(Boolean);
   const longest = Math.max(1, ...words.map((w) => [...w].length));
   const total = [...String(title)].length;
@@ -55,12 +65,20 @@ export function isSafeImagePath(path) {
   return typeof path === "string" && /^images\/books\/[A-Za-z0-9._-]+\.(webp|jpe?g|png|gif|avif)$/i.test(path);
 }
 
+export function isSafeColor(value) {
+  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+}
+
 export function normalizeBook(raw) {
+  const image = isSafeImagePath(raw.image) ? raw.image : null;
   return {
     id: raw.id,
     title: String(raw.title).trim(),
+    author: typeof raw.author === "string" ? raw.author.replace(/\s+/g, " ").trim() : "",
     description: typeof raw.description === "string" ? raw.description.trim() : "",
-    image: isSafeImagePath(raw.image) ? raw.image : null,
+    image,
+    color: image && isSafeColor(raw.color) ? raw.color.toLowerCase() : null,
+    onLoan: raw.onLoan === true,
     addedAt: typeof raw.addedAt === "string" ? raw.addedAt : null,
   };
 }
@@ -83,6 +101,128 @@ export function serializeBooks(books) {
 // Lower-case and drop Latin accents so "Cafe" finds "Café". Other scripts pass through unchanged.
 export function fold(text) {
   return String(text ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+/* ---------- search ---------- */
+
+const NOT_WORD = /[^\p{L}\p{N}]+/gu;
+
+// Splits a search into terms: "A.P.J. Kalam" -> ["a", "p", "j", "kalam"].
+export function searchTerms(query) {
+  return fold(query).replace(NOT_WORD, " ").split(" ").filter(Boolean);
+}
+
+// What a book is searched by. "squeezed" drops spaces and dots, so "APJ" finds "A. P. J."
+export function searchIndex(...parts) {
+  const text = fold(parts.join(" ")).replace(NOT_WORD, " ").trim();
+  return { text: ` ${text} `, squeezed: text.replace(/ /g, ""), words: [...new Set(text.split(" "))] };
+}
+
+// Edit distance with swaps (Damerau), giving up once it passes max.
+function distance(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev2 = null;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    const row = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let value = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + cost);
+      if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        value = Math.min(value, prev2[j - 2] + 1);
+      }
+      row.push(value);
+      best = Math.min(best, value);
+    }
+    if (best > max) return max + 1;
+    prev2 = prev;
+    prev = row;
+  }
+  return prev[b.length];
+}
+
+function termMatches(index, term, loose) {
+  if (index.text.includes(term)) return true;
+  if (term.length >= 3 && index.squeezed.includes(term)) return true;
+  if (!loose || term.length < 4) return false;
+  const max = term.length >= 8 ? 2 : 1;
+  return index.words.some((word) => distance(term, word, max) <= max ||
+    (word.length > term.length && term.length >= 5 && distance(term, word.slice(0, term.length), max) <= max));
+}
+
+// loose: also accept one typo (two in long words), for when nothing matches exactly.
+export function matchesSearch(index, terms, { loose = false } = {}) {
+  return terms.every((term) => termMatches(index, term, loose));
+}
+
+// Library-style call number for the spine label: the first letters of the author's surname.
+export function callNumber(book) {
+  const name = book.author ? book.author.replace(/\(.*?\)/g, "").trim().split(/\s+/).pop() : "";
+  const source = name || String(book.title).replace(/^(the|a|an)\s+/i, "");
+  const letters = [...fold(source).replace(NOT_WORD, "")].slice(0, 3).join("");
+  return letters.toUpperCase();
+}
+
+/* ---------- colour from a photo ---------- */
+
+const CREAM_RGB = [244, 236, 220];
+
+function luminance([r, g, b]) {
+  const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrast(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+function hslToRgb(h, s, l) {
+  const k = (n) => (n + h * 12) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return [f(0), f(8), f(4)].map((v) => Math.round(v * 255));
+}
+
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h;
+  if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  return [h / 6, s, l];
+}
+
+// A spine colour from a photo's pixels (RGBA): its most characteristic colour, deep enough
+// for cream lettering at 4.5:1.
+export function spineColorFromPixels(data) {
+  let r = 0, g = 0, b = 0, total = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const max = Math.max(data[i], data[i + 1], data[i + 2]);
+    const min = Math.min(data[i], data[i + 1], data[i + 2]);
+    const weight = 0.12 + (max - min) / 255; // coloured ink counts for more than paper and shadow
+    r += data[i] * weight;
+    g += data[i + 1] * weight;
+    b += data[i + 2] * weight;
+    total += weight;
+  }
+  if (!total) return null;
+  let [h, s, l] = rgbToHsl(r / total, g / total, b / total);
+  s = Math.min(s, 0.5);
+  l = Math.min(l, 0.4);
+  let rgb = hslToRgb(h, s, l);
+  while (contrast(rgb, CREAM_RGB) < 4.6 && l > 0.05) {
+    l -= 0.025;
+    rgb = hslToRgb(h, s, l);
+  }
+  return `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
 export function slugify(text) {

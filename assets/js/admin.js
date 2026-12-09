@@ -3,9 +3,10 @@
 
 import config from "../../config.js";
 import {
-  IMAGE_DIR, coverMarkup, escapeHtml, fold, formatDate, libraryName, normalizeBook,
-  randomId, resolveRepo, slugify, watchCoverErrors,
+  IMAGE_DIR, coverMarkup, escapeHtml, formatDate, libraryName, matchesSearch, normalizeBook,
+  randomId, resolveRepo, searchIndex, searchTerms, slugify, watchCoverErrors,
 } from "./shared.js";
+import { bookObject } from "./book3d.js";
 import { createGitHub } from "./github.js";
 import { ImageError, blobToBase64, formatBytes, prepareImage } from "./image.js";
 
@@ -26,11 +27,18 @@ const els = {
   form: $("#book-form"),
   formTitle: $("#form-title"),
   title: $("#title"),
+  author: $("#author"),
   description: $("#description"),
+  onLoan: $("#on-loan"),
+  preview: $("#form-preview"),
+  guard: $("#draft-guard"),
+  guardText: $("#draft-guard-text"),
+  guardKeep: $("#draft-keep"),
+  guardDiscard: $("#draft-discard"),
   photoInput: $("#photo"),
   drop: $("#drop"),
   photoAction: $("#photo-action"),
-  preview: $("#photo-preview"),
+  photoPreview: $("#photo-preview"),
   previewThumb: $("#photo-thumb"),
   previewName: $("#photo-name"),
   previewMeta: $("#photo-meta"),
@@ -63,6 +71,7 @@ const state = {
   photoRequest: 0,
   busy: false,
   confirmId: null,
+  pendingEditId: null, // a book waiting to be edited while the form has unsaved changes
   filter: "",
 };
 
@@ -156,7 +165,11 @@ async function connect(token) {
 function openWorkspace() {
   showOnly(els.workspace);
   renderRows();
+  updatePreview();
 }
+
+// The preview turns slowly, but only while it's on screen.
+new IntersectionObserver(([entry]) => els.preview.classList.toggle("is-paused", !entry.isIntersecting)).observe(els.preview);
 
 async function refresh() {
   state.listStatus = "loading";
@@ -195,19 +208,21 @@ function rowMarkup(raw) {
   const id = escapeHtml(book.id);
   const title = escapeHtml(book.title);
 
-  let meta = added ? `Added ${escapeHtml(added)}` : "";
+  let meta = [book.author, added && `Added ${added}`].filter(Boolean).map(escapeHtml).join(" · ");
   if (editing) meta = "Editing now";
   if (confirming) meta = "Remove this book and its photo?";
+  const out = book.onLoan && !confirming ? `<span class="tag tag--out">On loan</span>` : "";
 
   const actions = confirming
     ? `<button class="text-btn" type="button" data-action="keep" data-id="${id}">Keep</button>
        <button class="btn btn--danger btn--small" type="button" data-action="confirm-remove" data-id="${id}" aria-label="Remove ${title} for good">Remove</button>`
     : `<button class="text-btn" type="button" data-action="edit" data-id="${id}" aria-label="Edit ${title}">Edit</button>
+       <button class="text-btn" type="button" data-action="loan" data-id="${id}" aria-label="${book.onLoan ? `Mark ${title} as returned` : `Mark ${title} as on loan`}">${book.onLoan ? "Mark returned" : "Mark on loan"}</button>
        <button class="text-btn text-btn--danger" type="button" data-action="remove" data-id="${id}" aria-label="Remove ${title}">Remove</button>`;
 
-  return `<li class="row${editing ? " is-editing" : ""}${confirming ? " is-confirming" : ""}" data-id="${id}">
+  return `<li class="row${editing ? " is-editing" : ""}${confirming ? " is-confirming" : ""}${book.onLoan ? " is-out" : ""}" data-id="${id}">
     ${coverMarkup(book, { src: imageUrl(book.image) })}
-    <div><p class="row__title">${title}</p><p class="row__meta">${meta}</p></div>
+    <div><p class="row__title">${title}${out}</p><p class="row__meta">${meta}</p></div>
     <div class="row__actions">${actions}</div>
   </li>`;
 }
@@ -230,9 +245,9 @@ function renderRows() {
     return;
   }
 
-  const terms = fold(state.filter).split(/\s+/).filter(Boolean);
+  const terms = searchTerms(state.filter);
   const list = terms.length
-    ? state.books.filter((b) => terms.every((t) => fold(b.title).includes(t)))
+    ? state.books.filter((b) => matchesSearch(searchIndex(b.title, typeof b.author === "string" ? b.author : ""), terms))
     : state.books;
   els.rows.innerHTML = list.map(rowMarkup).join("");
 
@@ -240,7 +255,7 @@ function renderRows() {
     els.rowsNote.textContent = "The shelf is empty. Books you add appear here and on the public page.";
     els.rowsNote.hidden = false;
   } else if (list.length === 0) {
-    els.rowsNote.textContent = `No book titles match “${state.filter.trim()}”.`;
+    els.rowsNote.textContent = `No titles or authors match “${state.filter.trim()}”.`;
     els.rowsNote.hidden = false;
   }
   setBusy(state.busy);
@@ -273,8 +288,8 @@ function setFieldError(name, message) {
 
 function setBusy(busy) {
   state.busy = busy;
-  for (const el of [els.title, els.description, els.photoInput, els.submit, els.cancelEdit,
-    els.photoReplace, els.photoRemove, els.photoUndo, els.disconnect]) el.disabled = busy;
+  for (const el of [els.title, els.author, els.description, els.onLoan, els.photoInput, els.submit, els.cancelEdit,
+    els.photoReplace, els.photoRemove, els.photoUndo, els.disconnect, els.guardDiscard]) el.disabled = busy;
   els.rows.querySelectorAll("button").forEach((b) => { b.disabled = busy; });
 }
 
@@ -286,12 +301,39 @@ function setPhoto(next) {
   if (state.photo !== next && state.photo.url !== next.url) revokePreview(state.photo);
   state.photo = next;
   renderPhoto();
+  updatePreview();
+}
+
+/* The book as borrowers will see it, turning slowly while you type. */
+let previewFrame = 0;
+function updatePreview() {
+  if (previewFrame) return;
+  previewFrame = requestAnimationFrame(() => {
+    previewFrame = 0;
+    const photo = state.photo;
+    const book = {
+      id: state.editingId || "new-book",
+      title: cleanTitle(els.title.value) || "Title",
+      author: cleanTitle(els.author.value),
+      description: "",
+      image: null,
+      color: photo.mode === "new" ? photo.color : null,
+      onLoan: els.onLoan.checked,
+    };
+    const src = photo.mode === "new" || photo.mode === "keep" ? photo.url : null;
+    if (photo.mode === "keep") {
+      const raw = state.books.find((b) => b.id === state.editingId);
+      if (raw) book.color = normalizeBook(raw).color;
+    }
+    els.preview.innerHTML = `<div class="form-preview__stage"><div class="form-preview__spin">${bookObject(book, { src })}</div></div>`;
+    els.preview.classList.toggle("is-empty", !els.title.value.trim());
+  });
 }
 
 function renderPhoto() {
   const { photo } = state;
   const showPreview = photo.mode === "new" || photo.mode === "keep";
-  els.preview.hidden = !showPreview;
+  els.photoPreview.hidden = !showPreview;
   els.drop.hidden = showPreview;
   els.photoNote.hidden = photo.mode !== "remove";
   els.drop.classList.toggle("is-working", state.photoWorking);
@@ -336,6 +378,7 @@ function resetForm() {
   state.photoRequest += 1;
   state.photoWorking = false;
   els.form.reset();
+  hideGuard();
   setPhoto({ mode: "none" });
   ["title", "description", "photo"].forEach((name) => setFieldError(name, ""));
   els.formTitle.textContent = "Add a book";
@@ -351,7 +394,9 @@ function startEdit(id) {
   state.editingId = id;
   state.confirmId = null;
   els.title.value = book.title;
+  els.author.value = book.author;
   els.description.value = book.description;
+  els.onLoan.checked = book.onLoan;
   setPhoto(book.image ? { mode: "keep", url: imageUrl(book.image) } : { mode: "none" });
   els.formTitle.textContent = "Edit book";
   els.submit.textContent = "Save changes";
@@ -369,10 +414,63 @@ function isDirty() {
     if (!raw) return false;
     const book = normalizeBook(raw);
     return cleanTitle(els.title.value) !== book.title ||
+      cleanTitle(els.author.value) !== book.author ||
       cleanDescription(els.description.value) !== book.description ||
+      els.onLoan.checked !== book.onLoan ||
       state.photo.mode === "new" || state.photo.mode === "remove";
   }
-  return Boolean(els.title.value.trim() || els.description.value.trim() || state.photo.mode === "new");
+  return Boolean(els.title.value.trim() || els.author.value.trim() || els.description.value.trim() ||
+    els.onLoan.checked || state.photo.mode === "new");
+}
+
+/* ---------- unsaved changes ---------- */
+
+function draftName() {
+  const title = cleanTitle(els.title.value);
+  if (state.editingId) {
+    const raw = state.books.find((b) => b.id === state.editingId);
+    return `your changes to “${escapeHtml(raw ? normalizeBook(raw).title : title)}”`;
+  }
+  return title ? `the new book “${escapeHtml(title)}”` : "the new book you started";
+}
+
+// Switching to another book would throw the form away: ask first.
+function requestEdit(id) {
+  if (state.busy) return;
+  if (id === state.editingId) {
+    els.title.focus();
+    return;
+  }
+  if (!isDirty()) {
+    startEdit(id);
+    return;
+  }
+  const raw = state.books.find((b) => b.id === id);
+  if (!raw) return;
+  state.pendingEditId = id;
+  els.guardText.innerHTML = `You haven't saved ${draftName()}. Discard ${state.editingId ? "them" : "it"} and edit “${escapeHtml(normalizeBook(raw).title)}” instead?`;
+  els.guard.hidden = false;
+  els.form.closest(".panel").scrollIntoView({ behavior: "smooth", block: "start" });
+  els.guardKeep.focus({ preventScroll: true });
+}
+
+function hideGuard() {
+  state.pendingEditId = null;
+  els.guard.hidden = true;
+}
+
+function withLoan(record, onLoan) {
+  const next = { ...record };
+  if (onLoan) next.onLoan = true;
+  else delete next.onLoan;
+  return next;
+}
+
+function withAuthor(record, author) {
+  const next = { ...record };
+  if (author) next.author = author;
+  else delete next.author;
+  return next;
 }
 
 function shelfLink(id, label) {
@@ -384,7 +482,9 @@ async function onSubmit(event) {
   if (state.busy) return;
 
   const title = cleanTitle(els.title.value);
+  const author = cleanTitle(els.author.value);
   const description = cleanDescription(els.description.value);
+  const onLoan = els.onLoan.checked;
   setFieldError("title", title ? "" : "Add the book's title.");
   setFieldError("description", description ? "" : "Add a short description, so borrowers know what the book is about.");
   if (!title) { els.title.focus(); return; }
@@ -411,17 +511,22 @@ async function onSubmit(event) {
       change(current) {
         const books = current.slice();
         if (!editingId) {
-          books.unshift({ id, title, description, image: newImage, addedAt: now });
+          let record = withAuthor({ id, title }, author);
+          record = { ...record, description, image: newImage };
+          if (newImage && photo.color) record.color = photo.color;
+          books.unshift(withLoan({ ...record, addedAt: now }, onLoan));
           return { books };
         }
         const index = books.findIndex((b) => b && b.id === editingId);
         if (index === -1) throw new NoticeError("This book was removed from the shelf in the meantime, so the changes weren't saved.");
         const old = books[index];
-        const updated = { ...old, title, description, updatedAt: now };
+        let updated = withLoan(withAuthor({ ...old, title, description, updatedAt: now }, author), onLoan);
         const remove = [];
         if (photo.mode === "new" || photo.mode === "remove") {
           if (old.image) remove.push(old.image);
           updated.image = newImage;
+          delete updated.color;
+          if (newImage && photo.color) updated.color = photo.color;
         }
         books[index] = updated;
         return { books, remove };
@@ -487,6 +592,46 @@ async function removeBook(id) {
   }
 }
 
+async function toggleLoan(id) {
+  const raw = state.books.find((b) => b.id === id);
+  if (!raw || state.busy) return;
+  const book = normalizeBook(raw);
+  const onLoan = !book.onLoan;
+  setBusy(true);
+  setStatus(els.formStatus, "working", onLoan ? `Marking “${escapeHtml(book.title)}” as on loan…` : `Marking “${escapeHtml(book.title)}” as returned…`);
+  try {
+    const result = await state.gh.commit({
+      message: `${onLoan ? "Lend" : "Return"} book: ${book.title}`,
+      change(current) {
+        const books = current.slice();
+        const index = books.findIndex((b) => b && b.id === id);
+        if (index === -1) throw new NoticeError(`“${book.title}” was removed from the shelf in the meantime.`);
+        books[index] = withLoan({ ...books[index], updatedAt: new Date().toISOString() }, onLoan);
+        return { books };
+      },
+    });
+    state.books = result.books;
+    state.headSha = result.headSha;
+    // Keep an open edit of this book in step, unless the librarian already changed the box.
+    if (state.editingId === id && els.onLoan.checked === book.onLoan) els.onLoan.checked = onLoan;
+    renderRows();
+    setStatus(els.formStatus, "ok", onLoan
+      ? `“${escapeHtml(book.title)}” is marked as on loan. Borrowers can still ask to have it next.`
+      : `“${escapeHtml(book.title)}” is back on the shelf.`);
+    els.rows.querySelector(`[data-action="loan"][data-id="${CSS.escape(id)}"]`)?.focus();
+  } catch (error) {
+    if (error.status === 401) {
+      clearToken();
+      showConnect("The saved token no longer works; it may have expired. Create a new one and paste it in.");
+      return;
+    }
+    setStatus(els.formStatus, "error", explain(error));
+    if (error instanceof NoticeError) await refresh();
+  } finally {
+    setBusy(false);
+  }
+}
+
 /* ---------- events ---------- */
 
 els.connectForm.addEventListener("submit", (event) => {
@@ -504,6 +649,19 @@ els.form.addEventListener("submit", onSubmit);
 
 els.title.addEventListener("input", () => {
   if (els.title.value.trim()) setFieldError("title", "");
+  updatePreview();
+});
+els.author.addEventListener("input", updatePreview);
+els.onLoan.addEventListener("change", updatePreview);
+
+els.guardKeep.addEventListener("click", () => {
+  hideGuard();
+  els.title.focus();
+});
+els.guardDiscard.addEventListener("click", () => {
+  const id = state.pendingEditId;
+  hideGuard();
+  if (id) startEdit(id);
 });
 els.description.addEventListener("input", () => {
   if (els.description.value.trim()) setFieldError("description", "");
@@ -548,7 +706,8 @@ els.rows.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-action]");
   if (!button || state.busy) return;
   const { action, id } = button.dataset;
-  if (action === "edit") startEdit(id);
+  if (action === "edit") requestEdit(id);
+  if (action === "loan") toggleLoan(id);
   if (action === "remove") {
     state.confirmId = id;
     renderRows();

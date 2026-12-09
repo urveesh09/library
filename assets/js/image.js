@@ -1,5 +1,8 @@
 // Shrinks a phone photo in the browser before it is saved: at most 1400px on the long side,
 // WebP where the browser can write it (JPEG otherwise). A 5 MB photo usually ends near 150 KB.
+// It also reads the photo's colour, which becomes the book's spine on the shelf.
+
+import { spineColorFromPixels } from "./shared.js";
 
 const MAX_INPUT_BYTES = 40 * 1024 * 1024;
 
@@ -28,6 +31,19 @@ async function decode(file) {
   } catch {
     URL.revokeObjectURL(url);
     throw new ImageError("unreadable");
+  }
+}
+
+function readColor(canvas) {
+  try {
+    const tiny = document.createElement("canvas");
+    tiny.width = 12;
+    tiny.height = 18;
+    const ctx = tiny.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(canvas, 0, 0, 12, 18);
+    return spineColorFromPixels(ctx.getImageData(0, 0, 12, 18).data);
+  } catch {
+    return null;
   }
 }
 
@@ -64,7 +80,7 @@ export async function prepareImage(file, { maxSide = 1400, quality = 0.82 } = {}
       ext = "jpg";
     }
     if (!blob) throw new ImageError("unreadable");
-    return { blob, ext, width, height };
+    return { blob, ext, width, height, color: readColor(canvas) };
   } finally {
     decoded.close();
   }

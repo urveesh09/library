@@ -88,7 +88,21 @@
     <!-- Step two: add, edit and remove books. -->
     <div class="workspace" id="workspace" hidden>
       <section class="panel form-panel" aria-labelledby="form-title">
-        <h1 class="page-title" id="form-title">Add a book</h1>
+        <div class="form-head">
+          <div>
+            <h1 class="page-title" id="form-title">Add a book</h1>
+            <p class="form-head__note">The preview shows it as borrowers will see it.</p>
+          </div>
+          <div class="form-preview" id="form-preview" aria-hidden="true"></div>
+        </div>
+
+        <div class="draft-guard" id="draft-guard" role="alert" hidden>
+          <p id="draft-guard-text"></p>
+          <div class="draft-guard__actions">
+            <button class="btn btn--quiet btn--small" type="button" id="draft-keep">Keep editing</button>
+            <button class="btn btn--danger btn--small" type="button" id="draft-discard">Discard and switch</button>
+          </div>
+        </div>
 
         <form id="book-form" novalidate>
           <div class="field" data-field="title">
@@ -97,10 +111,16 @@
             <p class="field__error" id="title-error" hidden></p>
           </div>
 
+          <div class="field" data-field="author">
+            <label class="field__label" for="author">Author <span class="field__optional">(optional)</span></label>
+            <input class="input" id="author" name="author" maxlength="120" autocomplete="off" spellcheck="false" aria-describedby="author-hint">
+            <p class="field__hint" id="author-hint">Borrowers can search by it, and the shelf can be sorted by it.</p>
+          </div>
+
           <div class="field" data-field="description">
             <label class="field__label" for="description">Description</label>
             <textarea class="textarea" id="description" name="description" maxlength="3000" rows="5" aria-describedby="description-hint description-error"></textarea>
-            <p class="field__hint" id="description-hint">Who wrote it, what it's about, and anything a borrower should know.</p>
+            <p class="field__hint" id="description-hint">What it's about, and anything a borrower should know.</p>
             <p class="field__error" id="description-error" hidden></p>
           </div>
 
@@ -128,6 +148,15 @@
               <button class="text-btn" type="button" id="photo-undo">Keep it</button>
             </div>
             <p class="field__error" id="photo-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label class="check" for="on-loan">
+              <input class="check__input" type="checkbox" id="on-loan" name="onLoan" aria-describedby="on-loan-hint">
+              <span class="check__box" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+              <span class="check__label">On loan right now</span>
+            </label>
+            <p class="field__hint check__hint" id="on-loan-hint">Borrowers see it as out, and can ask to have it when it's back.</p>
           </div>
 
           <div class="form-actions">

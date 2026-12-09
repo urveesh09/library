@@ -1,6 +1,6 @@
 # Community Library
 
-A small lending library on the web. Anyone can browse the shelf and ask to borrow a book on WhatsApp, without an account or a sign-up form. The librarian adds books from a simple page with a title, a description and an optional photo.
+A small lending library on the web. Anyone can browse the shelf and ask to borrow a book on WhatsApp, without an account or a sign-up form. The librarian adds books from a simple page: a title and a description, plus an optional author and photo, and marks books as on loan when they go out.
 
 It is plain HTML, CSS and JavaScript, hosted free on GitHub Pages. There is no server and no database: **the repository is the database.**
 
@@ -18,7 +18,10 @@ assets/           styles and scripts
 - **Borrowing.** Each book has its own page (`…/#/book/<id>`). **Borrow on WhatsApp** opens WhatsApp with a message to the librarian that names the book and links to it. Nothing is sent until the borrower presses send.
 - **Adding a book.** The librarian page saves through the GitHub API. Each save is **one commit** that updates `data/books.json` and adds or removes the photo together, so a half-saved book can't happen. If two people save at the same moment, the second save is redone on top of the first, so neither is lost.
 - **Photos.** The photo is shrunk in the browser before upload: at most 1400 px on the long side, WebP (JPEG on older browsers), usually 100-200 KB. 500 books with photos come to roughly 50-100 MB, well inside GitHub's limits (repositories should stay under 1 GB; Pages serves 100 GB a month).
-- **Books without a photo** get a cloth-bound cover drawn from the title, so the shelf still looks like a shelf.
+- **Books are 3D objects.** The newest available books stand on a lit display shelf at the top of the page (spines out, the newest face out); pointing at a spine pulls the book out and turns its cover to you. In the list, books stand turned slightly and face you when you point at them; on a book's page you can drag the book around to read its back. Everything is CSS 3D (no WebGL, no libraries), and with "reduce motion" switched on the books stay still.
+- **Books without a photo** get a cloth-bound cover drawn from the title. A book with a photo gets its spine colour from the photo.
+- **On loan.** The librarian marks a book as on loan from the list (**Mark on loan**, **Mark returned**). Borrowers see it as out and can still ask to have it when it's back; **Available now** hides those books.
+- **Search** looks at titles, authors and descriptions, ignores accents and dots ("APJ" finds "A. P. J."), and falls back to close matches when a word is misspelt.
 - **Updates go live** a minute or two after a save, when GitHub Pages republishes. The librarian page shows changes at once.
 
 ## Setup
@@ -45,5 +48,5 @@ Then open <http://localhost:8080>. On `localhost` the librarian page needs `gith
 ## Notes
 
 - **Token safety.** The token is kept in the browser's local storage for the `<owner>.github.io` address. Only connect devices the librarian controls, and use **Disconnect this device** on any shared computer. A fine-grained token limited to this one repository can't touch anything else on the account.
-- **Editing by hand.** `data/books.json` can also be edited directly on GitHub. Each book is `{ "id", "title", "description", "image", "addedAt" }`, and `image` is a path under `images/books/` or `null`. The librarian page keeps any extra fields you add.
+- **Editing by hand.** `data/books.json` can also be edited directly on GitHub. Each book is `{ "id", "title", "author", "description", "image", "addedAt" }`; `author` is optional, `image` is a path under `images/books/` or `null`, `"onLoan": true` marks a book as out, and `color` (set from the photo) is the spine colour. The librarian page keeps any extra fields you add.
 - **If you outgrow this setup** (thousands of photos, several librarians without GitHub accounts, borrowing records): move photos to Cloudinary's free tier and the list to Supabase or Firebase. The pages would only need a different `github.js`.
