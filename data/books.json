@@ -1,6 +1,13 @@
 {
   "books": [
     {
+      "id": "test-book-removed-straight-away-1zn60",
+      "title": "Test book (removed straight away)",
+      "description": "A check that saving to GitHub works.",
+      "image": "images/books/test-book-removed-straight-away-1zn60-r194.webp",
+      "addedAt": "2026-12-09T13:09:50.639Z"
+    },
+    {
       "id": "the-guide-r2k8p",
       "title": "The Guide",
       "description": "R. K. Narayan's 1958 novel. Raju, a tour guide in the town of Malgudi, comes out of prison and is mistaken for a holy man by the villagers who find him.",
