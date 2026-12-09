@@ -217,7 +217,7 @@ function rowMarkup(raw) {
     ? `<button class="text-btn" type="button" data-action="keep" data-id="${id}">Keep</button>
        <button class="btn btn--danger btn--small" type="button" data-action="confirm-remove" data-id="${id}" aria-label="Remove ${title} for good">Remove</button>`
     : `<button class="text-btn" type="button" data-action="edit" data-id="${id}" aria-label="Edit ${title}">Edit</button>
-       <button class="text-btn" type="button" data-action="loan" data-id="${id}" aria-label="${book.onLoan ? `Mark ${title} as returned` : `Mark ${title} as on loan`}">${book.onLoan ? "Mark returned" : "Mark on loan"}</button>
+       <button class="text-btn" type="button" data-action="loan" data-id="${id}" aria-label="${book.onLoan ? `Mark returned: ${title}` : `Mark on loan: ${title}`}">${book.onLoan ? "Mark returned" : "Mark on loan"}</button>
        <button class="text-btn text-btn--danger" type="button" data-action="remove" data-id="${id}" aria-label="Remove ${title}">Remove</button>`;
 
   return `<li class="row${editing ? " is-editing" : ""}${confirming ? " is-confirming" : ""}${book.onLoan ? " is-out" : ""}" data-id="${id}">

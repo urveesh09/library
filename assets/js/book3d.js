@@ -19,7 +19,7 @@ function spineScale(title) {
 function spineText(book) {
   const label = callNumber(book);
   return `<span class="spine__title" style="--fs:${spineScale(book.title)}">${escapeHtml(book.title)}</span>` +
-    (label ? `<span class="spine__label">${escapeHtml(label)}</span>` : "");
+    (label ? `<span class="spine__label" aria-hidden="true">${escapeHtml(label)}</span>` : "");
 }
 
 /* ---------- markup ---------- */
@@ -71,8 +71,9 @@ export function shelfSpine(book, index) {
   const height = (0.84 + ((h >>> 11) % 17) / 100).toFixed(2); // share of the tallest book
   const by = book.author ? `, by ${book.author}` : "";
   return `<li class="sb" style="--w:${width};--hv:${height};--cloth:${bookColor(book)};--i:${index}" data-id="${escapeHtml(book.id)}">` +
-    `<a class="sb__link" href="#/book/${encodeURIComponent(book.id)}" aria-label="${escapeHtml(book.title + by)}">` +
-    `<div class="sb__box"${book.image && !book.color ? " data-photo-color" : ""}>` +
+    `<a class="sb__link" href="#/book/${encodeURIComponent(book.id)}">` +
+    `<span class="sr-only">${escapeHtml(book.title + by)}</span>` +
+    `<div class="sb__box" aria-hidden="true"${book.image && !book.color ? " data-photo-color" : ""}>` +
     `<div class="sb__face sb__spine spine">${spineText(book)}</div>` +
     `<div class="sb__face sb__cover">${coverMarkup(book)}</div>` +
     `<div class="sb__face sb__back"></div>` +
@@ -88,8 +89,9 @@ export function shelfStack(books, index) {
     const length = (0.9 + ((h >>> 11) % 11) / 100 - i * 0.03).toFixed(2);
     const by = book.author ? `, by ${book.author}` : "";
     return `<a class="sl" href="#/book/${encodeURIComponent(book.id)}" data-id="${escapeHtml(book.id)}" ` +
-      `style="--w:${width};--lv:${length};--cloth:${bookColor(book)}" aria-label="${escapeHtml(book.title + by)}">` +
-      `<div class="sl__box">` +
+      `style="--w:${width};--lv:${length};--cloth:${bookColor(book)}">` +
+      `<span class="sr-only">${escapeHtml(book.title + by)}</span>` +
+      `<div class="sl__box" aria-hidden="true">` +
       `<div class="sl__face sl__spine spine">${spineText(book)}</div>` +
       `<div class="sl__face sl__top"></div>` +
       `<div class="sl__face sl__end"></div>` +
@@ -103,8 +105,9 @@ export function shelfStack(books, index) {
 export function shelfFeature(book, index) {
   const by = book.author ? `, by ${book.author}` : "";
   return `<li class="feature" style="--i:${index}" data-id="${escapeHtml(book.id)}">` +
-    `<a class="feature__link" href="#/book/${encodeURIComponent(book.id)}" aria-label="${escapeHtml(`Newest: ${book.title}${by}`)}">` +
-    `<div class="feature__stage">${bookObject(book, { eager: true })}</div>` +
+    `<a class="feature__link" href="#/book/${encodeURIComponent(book.id)}">` +
+    `<span class="sr-only">${escapeHtml(`${book.title}${by}, the newest book`)}</span>` +
+    `<div class="feature__stage" aria-hidden="true">${bookObject(book, { eager: true })}</div>` +
     `</a></li>`;
 }
 

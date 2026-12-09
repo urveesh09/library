@@ -534,6 +534,16 @@ code {
   filter: brightness(0.86);
 }
 .sl__end--left { left: calc(var(--D) / -2); transform: rotateY(-90deg); }
+/* A book with another on top only shows the strip of its top that comes out from under the
+   upper book when it's pulled out. Drawing the whole face, Firefox would put it over that book. */
+.sl + .sl .sl__top {
+  --strip: calc(var(--D) * 0.32);
+  top: calc(var(--strip) / -2);
+  height: var(--strip);
+  transform: translateZ(calc(var(--D) / 2 - var(--strip) / 2)) rotateX(90deg);
+  visibility: hidden;
+}
+.sl + .sl:is(:hover, :focus-visible) .sl__top { visibility: visible; transition: visibility 0s 140ms; }
 .sl:hover .sl__box, .sl:focus-visible .sl__box { transform: translateZ(calc(var(--D) * 0.32)); }
 .sl:focus-visible .sl__spine { outline: 3px solid var(--accent); outline-offset: 2px; }
 
@@ -780,8 +790,15 @@ code {
       animation-timeline: view();
       animation-range: entry 0% entry 90%;
     }
+    /* its shadow only appears once it's nearly upright, or its edges show around the tilted book */
+    .book:not(.book--skeleton) .book__shadow {
+      animation: shadow-in linear both;
+      animation-timeline: view();
+      animation-range: entry 45% entry 90%;
+    }
   }
 }
+@keyframes shadow-in { from { opacity: 0; } }
 
 .book__title {
   margin-top: 18px;
@@ -1770,6 +1787,33 @@ code {
   .row.is-confirming .row__actions { margin-left: 0; }
   .form-actions .btn { flex: 1 1 100%; }
   .form-preview { width: 68px; }
+}
+
+/* A phone on its side: text and shelf side by side, so the books are on the first screen. */
+@media (max-width: 960px) and (min-width: 600px) and (max-height: 520px) and (orientation: landscape) {
+  .topbar__inner { min-height: 52px; }
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-areas: "text shelf" "actions shelf";
+    gap: 0 28px;
+    padding-top: 18px;
+    padding-bottom: 24px;
+  }
+  .hero h1 { font-size: 2.125rem; margin-bottom: 10px; }
+  .hero__sub { font-size: 0.9375rem; }
+  .hero__shelf { margin-top: 0; max-width: none; }
+  .hero__actions { margin-top: 16px; }
+  .toolbar { position: static; }
+  /* the book page: a smaller book beside its title, so the borrow button is on screen */
+  .detail__grid {
+    grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+    grid-template-areas: "media head" "media body";
+    gap: 0 28px;
+  }
+  .detail__media { position: sticky; top: 8px; }
+  .detail__head { align-self: start; padding-top: 4px; }
+  .detail__body { padding-top: 14px; }
+  .detail__actions .btn { flex: 0 1 auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

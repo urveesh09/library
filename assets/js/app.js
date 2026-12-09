@@ -14,6 +14,9 @@ import {
 
 const NAME = libraryName(config);
 const BORROWING_OPEN = Boolean(whatsappUrl(config.whatsappNumber, "x"));
+// Safari's engine, which every iPhone browser uses, crashes the tab in these page transitions
+// when the page is full of 3D books, so there pages change without one.
+const TRANSITIONS = typeof document.startViewTransition === "function" && navigator.vendor !== "Apple Computer, Inc.";
 const $ = (selector) => document.querySelector(selector);
 const els = {
   catalog: $("#catalog"),
@@ -461,8 +464,7 @@ function route({ force = false, instant = false } = {}) {
 
   const from = state.from;
   state.from = null;
-  const canMorph = !instant && state.booted && typeof document.startViewTransition === "function" &&
-    !reducedMotion() && !document.hidden;
+  const canMorph = !instant && state.booted && TRANSITIONS && !reducedMotion() && !document.hidden;
 
   const change = (morph = false) => {
     if (id) {
@@ -500,7 +502,9 @@ function route({ force = false, instant = false } = {}) {
     const target = id ? els.detail.querySelector("[data-morph]") : cardStage(state.lastOpenedId);
     if (inView(target)) name(target);
   });
-  transition.finished.finally(() => named.forEach((el) => { el.style.viewTransitionName = ""; }));
+  // A transition the browser cuts short (the phone turned, say) still changes the page.
+  transition.ready.catch(() => {});
+  transition.finished.catch(() => {}).finally(() => named.forEach((el) => { el.style.viewTransitionName = ""; }));
 }
 
 /* ---------- actions ---------- */
