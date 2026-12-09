@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Community Library</title>
+  <meta name="description" content="Browse the books on the shelf and ask the librarian to borrow one on WhatsApp. No account needed.">
+  <meta name="theme-color" content="#efe9e0">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Community Library">
+  <meta property="og:description" content="Browse the books on the shelf and ask to borrow one on WhatsApp.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400&display=swap">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="modulepreload" href="config.js">
+  <link rel="modulepreload" href="assets/js/shared.js">
+  <script type="module" src="assets/js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the books</a>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-mark" viewBox="0 0 24 24">
+      <g fill="currentColor" stroke="none">
+        <rect x="3.25" y="5.5" width="3.75" height="12.5" rx=".75"/>
+        <rect x="8" y="4" width="3.75" height="14" rx=".75"/>
+        <rect x="14.53" y="6.5" width="3.75" height="11.5" rx=".75" transform="rotate(-14 14.53 18)"/>
+        <rect x="2" y="19.25" width="20" height="1.25" rx=".6"/>
+      </g>
+    </symbol>
+    <symbol id="i-whatsapp" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <a class="brand" href="./">
+        <svg class="brand__mark" aria-hidden="true"><use href="#i-mark"/></svg>
+        <span data-library-name>Community Library</span>
+      </a>
+      <a class="pill-link pill-link--icon" data-wa-general target="_blank" rel="noopener" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg>
+        <span class="pill-link__label">Message the librarian</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div id="catalog">
+      <section class="intro wrap" aria-labelledby="intro-title">
+        <div class="intro__lead">
+          <h1 id="intro-title">Books you can borrow</h1>
+          <p class="intro__sub" id="intro-sub">Pick a book and ask the librarian for it on WhatsApp. You don't need an account.</p>
+        </div>
+        <div class="intro__steps">
+          <h2>How borrowing works</h2>
+          <ol class="steps">
+            <li>Open a book to read what it's about.</li>
+            <li>Tap <strong>Borrow on WhatsApp</strong>. A message naming the book opens, ready to send.</li>
+            <li>The librarian replies on WhatsApp to arrange a time to collect it.</li>
+          </ol>
+        </div>
+      </section>
+
+      <div class="toolbar">
+        <div class="wrap toolbar__inner">
+          <label class="search">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <span class="sr-only">Search books</span>
+            <input type="search" id="search" placeholder="Search titles and descriptions" autocomplete="off" enterkeyhint="search" spellcheck="false">
+          </label>
+          <p class="toolbar__count" id="count"></p>
+          <label class="sort">
+            <span>Sort</span>
+            <span class="select">
+              <select id="sort">
+                <option value="newest">Newest first</option>
+                <option value="title">Title A–Z</option>
+              </select>
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <section class="wrap shelf-section" aria-labelledby="shelf-title">
+        <h2 id="shelf-title" class="sr-only">All books</h2>
+        <ul class="shelf" id="shelf" aria-busy="true"></ul>
+        <div class="notice" id="notice" hidden></div>
+      </section>
+    </div>
+
+    <article class="detail wrap" id="detail" hidden></article>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot__inner">
+      <p>
+        <span data-library-name>Community Library</span><span data-wa-general-wrap hidden>.
+        Questions about a book? <a data-wa-general target="_blank" rel="noopener">Message the librarian on WhatsApp</a></span>
+      </p>
+      <a class="foot__admin" href="admin.html">Librarian page</a>
+    </div>
+  </footer>
+  <noscript><p class="wrap noscript">This page needs JavaScript to show the books.</p></noscript>
+</body>
+</html>

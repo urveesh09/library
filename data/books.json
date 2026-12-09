@@ -1,0 +1,74 @@
+{
+  "books": [
+    {
+      "id": "the-guide-r2k8p",
+      "title": "The Guide",
+      "description": "R. K. Narayan's 1958 novel. Raju, a tour guide in the town of Malgudi, comes out of prison and is mistaken for a holy man by the villagers who find him.",
+      "image": null,
+      "addedAt": "2026-12-08T10:15:00.000Z"
+    },
+    {
+      "id": "wings-of-fire-m4t7q",
+      "title": "Wings of Fire",
+      "description": "The autobiography of A. P. J. Abdul Kalam, written with Arun Tiwari: from his childhood in Rameswaram to his work on India's space and missile programmes.",
+      "image": null,
+      "addedAt": "2026-12-06T09:40:00.000Z"
+    },
+    {
+      "id": "atomic-habits-x9d2f",
+      "title": "Atomic Habits",
+      "description": "James Clear on building good habits and breaking bad ones, through small changes that add up over time.",
+      "image": null,
+      "addedAt": "2026-12-04T16:05:00.000Z"
+    },
+    {
+      "id": "the-god-of-small-things-h3w6n",
+      "title": "The God of Small Things",
+      "description": "Arundhati Roy's Booker Prize-winning novel about the twins Estha and Rahel and their family in Ayemenem, Kerala.",
+      "image": null,
+      "addedAt": "2026-12-01T11:30:00.000Z"
+    },
+    {
+      "id": "godaan-p8s1v",
+      "title": "Godaan",
+      "description": "Premchand's last completed novel, in Hindi. Hori, a poor farmer, wants nothing more than to own a cow.",
+      "image": null,
+      "addedAt": "2026-11-28T08:20:00.000Z"
+    },
+    {
+      "id": "the-alchemist-c5j9r",
+      "title": "The Alchemist",
+      "description": "Paulo Coelho's short novel about Santiago, a shepherd boy who travels from Spain to the Egyptian desert in search of treasure.",
+      "image": null,
+      "addedAt": "2026-11-25T14:50:00.000Z"
+    },
+    {
+      "id": "sapiens-b7q4z",
+      "title": "Sapiens",
+      "description": "Yuval Noah Harari's brief history of humankind, from the first humans to the present day.",
+      "image": null,
+      "addedAt": "2026-11-21T17:10:00.000Z"
+    },
+    {
+      "id": "to-kill-a-mockingbird-f2n8k",
+      "title": "To Kill a Mockingbird",
+      "description": "Harper Lee's novel, told by young Scout Finch, about her father Atticus defending a Black man accused of a crime in 1930s Alabama.",
+      "image": null,
+      "addedAt": "2026-11-18T12:00:00.000Z"
+    },
+    {
+      "id": "the-little-prince-t6y3m",
+      "title": "The Little Prince",
+      "description": "Antoine de Saint-Exupéry's story of a pilot stranded in the Sahara who meets a young prince from a tiny asteroid.",
+      "image": null,
+      "addedAt": "2026-11-14T09:00:00.000Z"
+    },
+    {
+      "id": "malgudi-days-k1r5d",
+      "title": "Malgudi Days",
+      "description": "R. K. Narayan's short stories set in the small South Indian town of Malgudi and the people who live there.",
+      "image": null,
+      "addedAt": "2026-11-10T15:45:00.000Z"
+    }
+  ]
+}

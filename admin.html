@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Librarian · Community Library</title>
+  <meta name="description" content="Add, edit and remove books on the library shelf.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#efe9e0">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400&display=swap">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <script type="module" src="assets/js/admin.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the form</a>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-mark" viewBox="0 0 24 24">
+      <g fill="currentColor" stroke="none">
+        <rect x="3.25" y="5.5" width="3.75" height="12.5" rx=".75"/>
+        <rect x="8" y="4" width="3.75" height="14" rx=".75"/>
+        <rect x="14.53" y="6.5" width="3.75" height="11.5" rx=".75" transform="rotate(-14 14.53 18)"/>
+        <rect x="2" y="19.25" width="20" height="1.25" rx=".6"/>
+      </g>
+    </symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <a class="brand" href="./">
+        <svg class="brand__mark" aria-hidden="true"><use href="#i-mark"/></svg>
+        <span data-library-name>Community Library</span>
+      </a>
+      <div class="topbar__right">
+        <span class="tag">Librarian</span>
+        <a class="pill-link" href="./">View the shelf</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap admin-main" tabindex="-1">
+
+    <!-- Shown when config.js doesn't say which repository holds the books. -->
+    <section class="panel connect" id="setup-needed" hidden>
+      <h1 class="page-title">Finish the setup first</h1>
+      <p class="lede">This page can't tell which GitHub repository stores the books. Open <code>config.js</code> and fill in <code>github.owner</code> and <code>github.repo</code>, or open this page from its GitHub Pages address.</p>
+    </section>
+
+    <!-- Step one: connect this device with a GitHub token. -->
+    <section class="panel connect" id="connect" hidden aria-labelledby="connect-title">
+      <h1 class="page-title" id="connect-title">Connect this device</h1>
+      <p class="lede">Books are saved to the library's GitHub repository, <strong data-repo-name></strong>. Connect once with a GitHub access token; this browser keeps it, so you won't be asked again here.</p>
+
+      <ol class="connect__steps">
+        <li>
+          <div>
+            <h2>Create a token on GitHub</h2>
+            <p>Under <strong>Repository access</strong>, choose <strong>Only select repositories</strong> and pick <strong data-repo-short></strong>. Under <strong>Permissions</strong>, set <strong>Contents</strong> to <strong>Read and write</strong>. Then press <strong>Generate token</strong>.</p>
+            <a class="btn btn--quiet btn--small" id="token-link" target="_blank" rel="noopener">
+              Create a token on GitHub
+              <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+            </a>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h2><label for="token">Paste the token here</label></h2>
+            <p>It starts with <code>github_pat_</code>.</p>
+            <form class="connect__row" id="connect-form" novalidate>
+              <input class="input" id="token" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-describedby="connect-status">
+              <button class="btn btn--primary" type="submit" id="connect-button">Connect</button>
+            </form>
+            <div class="status" id="connect-status" role="status" aria-live="polite"></div>
+          </div>
+        </li>
+      </ol>
+      <p class="connect__fine">The token stays in this browser only. Anyone holding it can change the library, so don't share it or use it on a shared computer.</p>
+    </section>
+
+    <!-- Step two: add, edit and remove books. -->
+    <div class="workspace" id="workspace" hidden>
+      <section class="panel form-panel" aria-labelledby="form-title">
+        <h1 class="page-title" id="form-title">Add a book</h1>
+
+        <form id="book-form" novalidate>
+          <div class="field" data-field="title">
+            <label class="field__label" for="title">Title</label>
+            <input class="input" id="title" name="title" maxlength="200" autocomplete="off" aria-describedby="title-error">
+            <p class="field__error" id="title-error" hidden></p>
+          </div>
+
+          <div class="field" data-field="description">
+            <label class="field__label" for="description">Description</label>
+            <textarea class="textarea" id="description" name="description" maxlength="3000" rows="5" aria-describedby="description-hint description-error"></textarea>
+            <p class="field__hint" id="description-hint">Who wrote it, what it's about, and anything a borrower should know.</p>
+            <p class="field__error" id="description-error" hidden></p>
+          </div>
+
+          <div class="field" data-field="photo">
+            <span class="field__label" id="photo-label">Photo <span class="field__optional">(optional)</span></span>
+            <input class="sr-only file-input" type="file" id="photo" accept="image/*" aria-labelledby="photo-label photo-action" aria-describedby="photo-hint photo-error">
+            <label class="drop" id="drop" for="photo">
+              <svg class="icon drop__icon" aria-hidden="true"><use href="#i-camera"/></svg>
+              <span class="drop__title" id="photo-action">Take or choose a photo</span>
+              <span class="drop__hint" id="photo-hint">The front cover works best. It's resized before saving.</span>
+            </label>
+            <div class="photo-preview" id="photo-preview" hidden>
+              <div id="photo-thumb"></div>
+              <div>
+                <p class="photo-preview__name" id="photo-name"></p>
+                <p class="photo-preview__meta" id="photo-meta"></p>
+                <div class="photo-preview__actions">
+                  <button class="text-btn" type="button" id="photo-replace">Replace</button>
+                  <button class="text-btn text-btn--danger" type="button" id="photo-remove">Remove</button>
+                </div>
+              </div>
+            </div>
+            <div class="photo-note" id="photo-note" hidden>
+              <span>The current photo will be removed when you save.</span>
+              <button class="text-btn" type="button" id="photo-undo">Keep it</button>
+            </div>
+            <p class="field__error" id="photo-error" hidden></p>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn--primary" type="submit" id="submit">Add to the shelf</button>
+            <button class="btn btn--quiet" type="button" id="cancel-edit" hidden>Cancel editing</button>
+          </div>
+          <div class="status" id="form-status" role="status" aria-live="polite"></div>
+        </form>
+      </section>
+
+      <section aria-labelledby="list-title">
+        <div class="list-head">
+          <h2 id="list-title">On the shelf</h2>
+          <span class="list-head__count" id="list-count"></span>
+        </div>
+        <label class="search search--list">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <span class="sr-only">Find a book on the shelf</span>
+          <input type="search" id="filter" placeholder="Find a book" autocomplete="off" spellcheck="false">
+        </label>
+        <ul class="rows" id="rows"></ul>
+        <div class="rows-note" id="rows-note" hidden></div>
+      </section>
+    </div>
+
+    <p class="device-note" id="device-note" hidden>
+      <span>This device saves to <a id="repo-link" target="_blank" rel="noopener" data-repo-name></a> on GitHub.</span>
+      <button class="text-btn" type="button" id="disconnect">Disconnect this device</button>
+    </p>
+  </main>
+</body>
+</html>
